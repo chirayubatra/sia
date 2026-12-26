@@ -1,0 +1,11 @@
+Quick Draw 345-Category Doodle Classifier — TFLite INT8
+Publisher: KashifKhn, https://github.com/KashifKhn/quickdraw-345-classifier
+Model weights and code license per publisher: Apache License, Version 2.0.
+Model blob Git SHA-1: d93fe88487339ebd2c1320215dc192442e1d27f8
+Model SHA-256: aa58c3f7b710dee642db88ef7d30b7a4feea9c25bbed24e75c66fe4cd53fb701
+Unmodified model and publisher-provided labels (blob ec556ecdd0fa1278a07d1999b758df63cce36288).
+Training dataset: Google Creative Lab, Quick Draw Dataset, CC BY 4.0
+https://github.com/googlecreativelab/quickdraw-dataset
+
+Draw & Discover provides its own browser inference executor and preprocessing.
+This is not Google's Quick, Draw! game and is not affiliated with Google or the model publisher.
