@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en" data-hosting="static">
+<head>
+  <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Sia - draw something, discover what it is, and learn.">
+  <meta name="theme-color" content="#226a50"><title>Sia - Draw &amp; Discover</title>
+  <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Sia home"><span class="brand-icon" aria-hidden="true">S</span><span class="brand-word">Sia<span class="brand-period">.</span></span></a>
+      <div class="age-control" aria-label="Learning level">
+        <span class="field-label">Age group</span>
+        <div class="segmented" id="age-options" role="group" aria-label="Age group">
+          <button type="button" data-age="6-8" aria-pressed="false">6–8</button>
+          <button type="button" data-age="9-10" aria-pressed="true" class="selected">9–10</button>
+          <button type="button" data-age="11-12" aria-pressed="false">11–12</button>
+        </div>
+      </div>
+      <div class="local-status ready" id="local-status" aria-live="polite"><span class="status-dot"></span><span id="status-label">Fast mode ready</span></div>
+    </header>
+    <main class="workspace" id="workspace" data-mobile-view="draw">
+      <section class="drawing-side" aria-label="Drawing scratch pad">
+        <div class="section-top">
+          <div><h1>Your scratch pad</h1><p>Draw anything you are curious about.</p></div>
+          <button type="button" class="quiet-button" id="sample-button">Try a sample</button>
+        </div>
+        <div class="drawing-frame">
+          <div class="draw-toolbar" aria-label="Drawing tools">
+            <div class="tool-group">
+              <button type="button" class="tool selected" id="pen" aria-pressed="true" title="Draw"><span class="tool-symbol" aria-hidden="true">✎</span><span>Pen</span></button>
+              <button type="button" class="tool" id="eraser" aria-pressed="false" title="Erase"><span class="tool-symbol diamond" aria-hidden="true">◇</span><span>Eraser</span></button>
+              <button type="button" class="tool" id="select" aria-pressed="false" title="Select drawing"><span class="tool-symbol" aria-hidden="true">⌖</span><span>Select</span></button>
+            </div>
+            <div class="colors" id="colors" role="group" aria-label="Pen color">
+              <button type="button" aria-label="Black" aria-pressed="true" class="swatch selected" data-color="#172b27"></button>
+              <button type="button" aria-label="Blue" aria-pressed="false" class="swatch" data-color="#397bdc"></button>
+              <button type="button" aria-label="Green" aria-pressed="false" class="swatch" data-color="#229a73"></button>
+              <button type="button" aria-label="Coral" aria-pressed="false" class="swatch" data-color="#df6752"></button>
+            </div>
+            <div class="tool-group">
+              <button type="button" class="tool square-button" id="undo" aria-label="Undo the last stroke" disabled>↶</button>
+              <button type="button" class="tool" id="clear" disabled>Clear</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas" aria-label="Freehand drawing scratch pad. Draw with your finger or mouse."></canvas>
+            <div class="canvas-hint" id="canvas-hint"><div class="draw-hint-icon">✎</div><strong>Draw your idea here</strong><span>Use your finger, pen or mouse.</span></div>
+          </div>
+          <div class="canvas-footer">
+            <span id="drawing-status">Draw an object, not personal information.</span>
+            <button type="button" class="primary" id="recognize" disabled>Recognize my drawing</button>
+          </div>
+        </div>
+        <div class="local-note"><span class="lock-icon" aria-hidden="true">●</span><div><strong>Your drawing stays on this device.</strong><p>Sia recognises 345 drawing categories on your device. This public testing version includes 25 ready-made courses. New AI-generated lessons require a supported browser-native tutor; many phones and iPads currently use the instant library.</p></div></div>
+      </section>
+      <section class="learning-side" aria-label="Interactive learning activity">
+        <div class="section-top"><div><h1>Discover &amp; learn</h1><p id="learning-label">Your AI tutor</p></div><div class="mini-step" id="mini-step">Draw</div></div>
+        <div class="learning-card" id="learning-card">
+          <div id="view-empty" class="view">
+            <div class="welcome-icon" aria-hidden="true">✳</div>
+            <h2>What did you draw?</h2>
+            <p class="lead">Draw something on the left. I’ll make a quick guess, then you can explore a lesson.</p>
+            <div class="steps"><div><span>1</span> Draw or type a name</div><div><span>2</span> Explore and understand</div><div><span>3</span> Test your knowledge</div></div>
+            <form id="manual-form" class="manual-form">
+              <label for="manual-name">Already know the object?</label>
+              <div class="input-row"><input id="manual-name" maxlength="90" autocomplete="off" placeholder="Type any object, e.g. volcano"><button class="primary" id="manual-go" type="submit">Learn</button></div>
+            </form>
+            <p class="small muted" id="tutor-status" aria-live="polite">Checking live AI tutor…</p><button id="enable-browser-ai" type="button" class="quiet-button" hidden>Enable browser AI (browser may download a model)</button><div class="instant-topics"><h3>Explore an instant lesson</h3><div class="alternative-list" id="topic-shortlist"></div><details><summary id="all-topics-label">All instant topics</summary><div class="alternative-list" id="all-topics"></div></details><p class="small muted" id="recognizer-description">Fast starter recognition: 25 common sketch shapes. Always confirm or correct the guess.</p><details class="recognizer-setup" id="recognizer-setup"><summary>About browser recognition (no installation)</summary><p class="small muted" id="recognizer-setup-message">The 345-class neural sketch model is bundled with this app and runs in your browser.</p><button type="button" class="quiet-button" id="check-recognizer">Retry browser model</button></details></div>
+            <div class="setup-notice" id="setup-notice" hidden>
+              <strong>Local AI needs setup</strong>
+              <p id="setup-reason"></p>
+              <p>The optional AI model is not available. The included lessons and starter recognition still work.</p>
+              <div class="button-row"><button type="button" id="check-status">Check again</button><button type="button" class="quiet-button" id="demo-button">Try interface demo</button></div>
+              <details><summary>Setup instructions</summary><p>No installation is needed for the browser preview.</p></details>
+            </div>
+          </div>
+          <div id="view-recognition" class="view" hidden>
+            <span class="kicker" id="recognition-engine">Fast drawing recognition</span>
+            <h2 id="recognized-title">Is this right?</h2>
+            <p id="recognized-reason" class="lead"></p>
+            <button type="button" class="primary" id="confirm-recognition">Yes, teach me about it!</button><button type="button" class="quiet-button" id="instant-recognition" hidden>Use instant lesson instead</button>
+            <div class="alternative-list" id="alternatives"></div>
+            <form id="correction-form">
+              <label for="correction-name">Not quite? Type what you drew.</label>
+              <div class="input-row"><input id="correction-name" maxlength="90" placeholder="Object name" autocomplete="off"><button type="submit">Use name</button></div>
+            </form>
+            <button type="button" class="quiet-button" id="try-vision-ai" hidden>Try local vision AI instead (slower)</button>
+          </div>
+          <div id="view-unavailable" class="view" hidden>
+            <span class="kicker">More to explore</span><h2 id="fallback-title">A new topic!</h2>
+            <p class="lead" id="fallback-text"></p>
+            <button type="button" class="primary" id="fallback-browser" hidden>Use browser AI tutor</button><button type="button" class="primary" id="fallback-local" hidden>Use existing on-device AI tutor</button>
+            <button type="button" id="fallback-online" hidden>Use online AI tutor</button>
+            <p class="small muted" id="fallback-privacy">Optional AI is not used unless you choose it.</p>
+            <h3>Choose an instant topic instead</h3><div class="alternative-list" id="fallback-topics"></div>
+            <button type="button" class="quiet-button" id="fallback-back">Back to drawing</button>
+          </div>
+          <div id="view-loading" class="view loading" hidden>
+            <div class="loader" aria-hidden="true"></div>
+            <h2 id="loading-title">Looking at your drawing…</h2>
+            <p id="loading-subtitle">The model is thinking on your device. This can take a little while.</p>
+            <button type="button" class="quiet-button" id="cancel">Cancel</button>
+          </div>
+          <div id="view-lesson" class="view" hidden>
+            <div class="lesson-meta"><span class="topic" id="lesson-topic"></span><span id="lesson-count" class="muted"></span></div>
+            <div class="progress" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="lesson-progress"><div class="progress-fill"></div></div>
+            <h2 id="lesson-title"></h2>
+            <div class="lesson-text" id="lesson-fact"></div>
+            <div class="help-result" id="simpler" hidden></div>
+            <div class="understanding"><h3>Did you understand?</h3><div class="button-row"><button type="button" class="primary" id="yes">Yes, I understand</button><button type="button" id="no">Not yet</button></div></div>
+            <form id="reply-form"><label for="understanding-text">Or type your answer</label><div class="input-row"><input id="understanding-text" maxlength="160" autocomplete="off" placeholder="e.g. no, friction"><button type="submit">Reply</button></div></form>
+            <p class="muted small" id="reply-message" aria-live="polite"></p><p class="muted small" id="card-status" aria-live="polite"></p><button class="quiet-button" id="stop-learning" type="button">Back to drawing</button>
+          </div>
+          <div id="view-quiz" class="view" hidden>
+            <div class="lesson-meta"><span class="topic" id="quiz-topic"></span><span id="question-count" class="muted"></span></div>
+            <div class="progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quiz-progress"><div class="progress-fill"></div></div>
+            <h2 id="quiz-question"></h2>
+            <div class="quiz-options" id="quiz-options" role="group" aria-label="Answer choices"></div>
+            <div class="help-result" id="quiz-feedback" hidden aria-live="polite"></div>
+            <button type="button" class="primary" id="next-question" disabled>Next question</button>
+          </div>
+          <div id="view-result" class="view" hidden>
+            <span class="kicker">Your learning journey</span>
+            <h2 id="result-title"></h2>
+            <div class="score" id="score"></div>
+            <p class="lead" id="result-text"></p>
+            <div class="review-list" id="review-list"></div>
+            <button type="button" class="primary" id="practice-missed" hidden>Practice questions I missed</button>
+            <button type="button" id="retry-quiz">Try the full quiz again</button>
+            <button type="button" id="new-quiz">Try with shuffled answers</button>
+            <button type="button" class="quiet-button" id="review-lesson">Review the lesson</button>
+          </div>
+          <section id="word-panel" class="word-panel" hidden>
+            <h3>Word explorer</h3><p class="small muted">Ask about words, even during the quiz.</p>
+            <div class="word-chips" id="word-chips"></div>
+            <form id="word-form"><div class="input-row"><input id="word-input" maxlength="160" autocomplete="off" placeholder="Which word is confusing?" aria-label="Word or phrase"><button type="submit" id="word-button">Explain</button></div></form>
+            <div class="help-result" id="word-result" aria-live="polite" hidden></div>
+          </section>
+          <div id="notice" class="notice" role="status" hidden></div>
+        </div>
+        <p class="learning-footer" id="learning-footer">Change your age group at any time. The lesson and quiz will restart at your new level.</p>
+      </section>
+    </main>
+    <nav class="mobile-nav" aria-label="Sia navigation"><button id="mobile-draw" type="button" aria-pressed="true" class="selected">✎ Draw</button><button id="mobile-learn" type="button" aria-pressed="false">✦ Learn</button></nav><footer><span>Sia</span><span>Draw &amp; discover · MVP for testing</span></footer>
+  </div>
+</body>
+</html>
