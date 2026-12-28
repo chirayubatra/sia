@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en" data-hosting="static">
 <head>
-  <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://sia-tutor.chirayu-arya.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Sia - draw something, discover what it is, and learn.">
   <meta name="theme-color" content="#226a50"><title>Sia - Draw &amp; Discover</title>
   <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=cloud1"></script>
 </head>
 <body>
   <div class="shell">
@@ -55,7 +55,7 @@
             <button type="button" class="primary" id="recognize" disabled>Recognize my drawing</button>
           </div>
         </div>
-        <div class="local-note"><span class="lock-icon" aria-hidden="true">●</span><div><strong>Your drawing stays on this device.</strong><p>Sia recognises 345 drawing categories on your device. This public testing version includes 25 ready-made courses. New AI-generated lessons require a supported browser-native tutor; many phones and iPads currently use the instant library.</p></div></div>
+        <div class="local-note"><span class="lock-icon" aria-hidden="true">●</span><div><strong>Your drawing stays on this device.</strong><p>Sia recognises 345 drawing categories on your device. The free online AI tutor creates age-tailored lessons and quizzes about approved learning topics. Only the object name, age group and words from generated lessons are sent; never your drawing or personal text. Instant and saved lessons are available if the tutor is offline.</p></div></div>
       </section>
       <section class="learning-side" aria-label="Interactive learning activity">
         <div class="section-top"><div><h1>Discover &amp; learn</h1><p id="learning-label">Your AI tutor</p></div><div class="mini-step" id="mini-step">Draw</div></div>
@@ -67,7 +67,7 @@
             <div class="steps"><div><span>1</span> Draw or type a name</div><div><span>2</span> Explore and understand</div><div><span>3</span> Test your knowledge</div></div>
             <form id="manual-form" class="manual-form">
               <label for="manual-name">Already know the object?</label>
-              <div class="input-row"><input id="manual-name" maxlength="90" autocomplete="off" placeholder="Type any object, e.g. volcano"><button class="primary" id="manual-go" type="submit">Learn</button></div>
+              <div class="input-row"><input id="manual-name" maxlength="90" autocomplete="off" placeholder="Type an object, e.g. volcano"><button class="primary" id="manual-go" type="submit">Learn</button></div>
             </form>
             <p class="small muted" id="tutor-status" aria-live="polite">Checking live AI tutor…</p><button id="enable-browser-ai" type="button" class="quiet-button" hidden>Enable browser AI (browser may download a model)</button><div class="instant-topics"><h3>Explore an instant lesson</h3><div class="alternative-list" id="topic-shortlist"></div><details><summary id="all-topics-label">All instant topics</summary><div class="alternative-list" id="all-topics"></div></details><p class="small muted" id="recognizer-description">Fast starter recognition: 25 common sketch shapes. Always confirm or correct the guess.</p><details class="recognizer-setup" id="recognizer-setup"><summary>About browser recognition (no installation)</summary><p class="small muted" id="recognizer-setup-message">The 345-class neural sketch model is bundled with this app and runs in your browser.</p><button type="button" class="quiet-button" id="check-recognizer">Retry browser model</button></details></div>
             <div class="setup-notice" id="setup-notice" hidden>
@@ -135,7 +135,7 @@
             <button type="button" class="quiet-button" id="review-lesson">Review the lesson</button>
           </div>
           <section id="word-panel" class="word-panel" hidden>
-            <h3>Word explorer</h3><p class="small muted">Ask about words, even during the quiz.</p>
+            <h3>Word explorer</h3><p class="small muted">Ask about words shown in the lesson or quiz.</p>
             <div class="word-chips" id="word-chips"></div>
             <form id="word-form"><div class="input-row"><input id="word-input" maxlength="160" autocomplete="off" placeholder="Which word is confusing?" aria-label="Word or phrase"><button type="submit" id="word-button">Explain</button></div></form>
             <div class="help-result" id="word-result" aria-live="polite" hidden></div>

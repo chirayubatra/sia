@@ -1,39 +1,47 @@
-# Sia — Draw & Discover
+# Sia - Draw & Discover
 
-Sia is a responsive prototype for children aged 6–12. Draw an object, confirm the
-neural model's guess, learn in short cards and try a five-choice quiz.
+Sia is a responsive MVP for children aged 6-12. Drawing recognition runs on
+the device; a free Cloudflare Workers AI tutor generates the learning cards
+and five-choice quiz questions for approved topics.
 
-## Run on GitHub Pages
+## GitHub Pages
 
-This directory is the complete static site. Commit its contents to the root of
-the public repository, including `.nojekyll`, and configure Settings → Pages →
-Deploy from a branch → main / (root). All paths are relative to the project site.
-The trained 345-category Quick Draw INT8 model and labels are included (4.55 MB).
-Recognition takes place on the device in a Web Worker; a child needs no account,
-installation, or API key. The service worker caches public assets after the
-first successful online load, allowing offline recognition and instant lessons.
-Phone/tablet portrait layout uses Draw and Learn panels; landscape/desktop shows
-the scratch pad on the left and learning on the right.
+The static site is https://chirayubatra.github.io/sia/. Commit the contents of
+this directory, including .nojekyll, to master / (root). The bundled 345-category
+Quick Draw INT8 model runs in a Web Worker. No installation, account, API key,
+or app store is required for learners. Phone/tablet portrait layout uses Draw
+and Learn panels; desktop and landscape use two columns.
 
-## What is and is not included in the public MVP
+## Cloud AI tutor
 
-- 345 learned drawing categories, with guesses and manual corrections.
-- 25 authored, age-tailored offline topics, vocabulary help and quizzes.
-- Dynamic lessons and quiz cards through the browser's built-in LanguageModel API
-  when already available (an optional browser-managed download may be offered).
-- GitHub Pages is static. It cannot run the previously tested local Ollama
-  server. Native generative AI may be unavailable on iOS/iPadOS/Android and
-  other browsers, so those devices have the 25 ready-made lessons. A hosted
-  text-generation backend is a separate future upgrade; do not put API keys
-  in this public repository.
-- This is a testing prototype, not a child-safety or curriculum-validated release.
-  Neural guesses and generated lessons may be wrong. No user accounts, analytics,
-  drawing uploads, or storage of children's inputs are implemented in app code.
-  Web hosting itself may process ordinary connection metadata.
+The public site connects to https://sia-tutor.chirayu-arya.workers.dev. The
+self-contained Cloudflare Worker source is cloud-worker.mjs. Deploy it as the
+Worker's entrypoint with the Workers AI binding called AI. Optionally add a
+free Workers KV namespace with binding COURSES to persist generated public
+educational cards across regions. Keep the Workers Free plan: do not upgrade,
+add a card, or place credentials in the public repo.
+
+Only approved canonical topic names, age band, card number, and selected
+words present in generated content are sent. The drawing, answer selections,
+freeform personal text and any child identity remain on the device. No account
+or analytics is implemented. Hosting may process ordinary connection metadata.
+
+One card is generated at a time; the next is prefetched while the child reads.
+Each card includes a more accessible restatement, vocabulary and a five-choice
+question based on the card. Age bands 6-8, 9-10, 11-12 use 6/8/10 cards and
+5/6/8 questions respectively. The server caches public cards and the browser
+caches completed courses. The 25 authored instant courses remain available
+when the free allowance is exhausted. The free AI quota is shared across
+visitors and may run out.
+
+This is an experimental learning MVP, not a curriculum- or child-safety-
+validated release. AI can make errors; adult supervision is recommended.
+Safety controls constrain the subject and output format but cannot guarantee
+accuracy or appropriateness.
 
 ## Model attribution
 
-The original model weights and label data are from
-KashifKhn/quickdraw-345-classifier (Apache 2.0), trained on Google Quick Draw
-(CC BY 4.0). See model-data/NOTICE.txt and model-data/LICENSE-APACHE-2.0.txt.
+The original model weights and label data are from KashifKhn/quickdraw-345-classifier
+(Apache 2.0), trained on Google Quick Draw (CC BY 4.0).
+See model-data/NOTICE.txt and model-data/LICENSE-APACHE-2.0.txt.
 Sia is not affiliated with Google or the model publisher.

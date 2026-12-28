@@ -4,6 +4,8 @@ import {instantLesson,instantQuiz,libraryTopics,resolveTopic,localDefinition,glo
 import {BrowserSketch} from './browser-sketch.js';
 import {courseSettings,safeTopic,validCard,cardToLesson,quizFromCards} from './learning-generation.js';
 import {inspectBrowserTutor,enableBrowserTutor,browserCard,browserWords} from './browser-tutor.js';
+import {canonicalCloudTopic} from './cloud-topics.js';
+import {inspectCloudTutor,cloudHasCourse,cloudCard,cloudWords} from './cloud-tutor.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
@@ -20,12 +22,12 @@ const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
 const normalize=s=>s.toLowerCase().trim().replace(/^[\W_]+|[\W_]+$/g,'');
 const safeText=(node,text)=>{node.textContent=String(text||'')};
 const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
-const backendLabel=source=>source==='browser'?'Browser AI':source==='online'?'Online AI':source==='local'?'On-device AI':'Instant learning';
-const defaultTutor=()=>state.browserAI==='available'?'browser':state.onlineReady?'online':state.aiReady?'local':'library';
+const backendLabel=source=>source==='browser'?'Browser AI':source==='online'?(staticHost?'Cloud AI':'Online AI'):source==='local'?'On-device AI':'Instant learning';
+const defaultTutor=()=>staticHost?(state.onlineReady?'online':'library'):state.browserAI==='available'?'browser':state.onlineReady?'online':state.aiReady?'local':'library';
 function tutorStatus(){
   const source=defaultTutor();
-  safeText($('tutor-status'),source==='library'?'Live AI tutor unavailable — instant lessons available':source==='local'?'Live AI tutor ready — existing on-device model':source==='browser'?'Live AI tutor ready — browser-native AI':'Live AI tutor ready — configured online service');
-  $('enable-browser-ai').hidden=!['downloadable','downloading'].includes(state.browserAI);
+  safeText($('tutor-status'),source==='library'?(staticHost?'Free AI tutor offline - instant and saved lessons available':'Live AI tutor unavailable — instant lessons available'):source==='local'?'Live AI tutor ready — existing on-device model':source==='browser'?'Live AI tutor ready — browser-native AI':(staticHost?'Free online AI tutor ready - no installation':'Live AI tutor ready — configured online service'));
+  $('enable-browser-ai').hidden=staticHost||!['downloadable','downloading'].includes(state.browserAI);
   $('enable-browser-ai').disabled=state.browserAI==='downloading';
 }
 async function checkBrowserAI(){state.browserAI=await inspectBrowserTutor();tutorStatus();updateControls();}
@@ -74,7 +76,7 @@ function updateRecognizerStatus(){
   $('check-recognizer').hidden=neural;
 }
 async function checkStatus(){
-  if(staticHost){tutorStatus();updateControls();return;}
+  if(staticHost){state.onlineReady=await inspectCloudTutor();tutorStatus();updateControls();return;}
   const status=$('local-status');
   status.classList.add('ready');
   $('check-status').disabled=true;
@@ -97,7 +99,7 @@ function updateControls(){
   $('manual-go').disabled=!state.ready||busy();
   $('confirm-recognition').disabled=busy()||!state.ready;
   $('try-vision-ai').hidden=!state.aiReady;$('try-vision-ai').disabled=busy();
-  $('fallback-local').hidden=!state.aiReady;$('fallback-online').hidden=!state.onlineReady;$('fallback-browser').hidden=state.browserAI!=='available';
+  $('fallback-local').hidden=!state.aiReady;$('fallback-online').hidden=!state.onlineReady||(staticHost&&!canonicalCloudTopic(state.pendingTopic));$('fallback-browser').hidden=(staticHost||state.browserAI!=='available');
   $('next-question').disabled=busy()||!state.answered;
   for(const id of ['pen','eraser','select','yes','no','word-button','review-lesson','retry-quiz','new-quiz','practice-missed']){
     const node=$(id);if(node)node.disabled=busy()||(id==='new-quiz'&&state.demo);
@@ -200,7 +202,7 @@ async function operation(title,subtitle,task,success,{back=state.phase,onFailure
   }catch(error){
     if(ticket!==state.operation)return;
     state.busy=false;state.controller=null;
-    if(onFailure)onFailure();
+    if(onFailure&&onFailure(error)===true)return;
     show(back);
     notify(error.name==='AbortError'?'Local AI request cancelled.':error.message||'The model could not finish. Try again.');
   }finally{if(ticket===state.operation)updateControls();}
@@ -260,16 +262,17 @@ function rememberTerms(lesson){
 function chooseInstantTopics(container,topics){container.replaceChildren();for(const topic of topics){const b=make('button','',cap(topic));b.type='button';b.addEventListener('click',()=>startLearning(topic,{source:'library'}));container.appendChild(b);}}
 function unavailable(topic){
   state.pendingTopic=topic;state.topic=null;state.lesson=null;state.quiz=null;state.demo=false;state.source='library';
-  safeText($('fallback-title'),'Let’s explore '+topic+'!');safeText($('fallback-text'),'There isn’t an instant lesson for this topic yet. You can ask the optional AI tutor or pick a ready-made topic below.');
-  safeText($('fallback-privacy'),state.onlineReady?'Online AI receives your chosen topic, age group and learning questions only, not the drawing. Ask a grown-up first.':state.aiReady?'Local AI runs on this device and may take a minute or more. No drawing or topic is sent online.':'No optional AI tutor is configured. Instant topics still work offline.');
+  safeText($('fallback-title'),'Let’s explore '+topic+'!');safeText($('fallback-text'),'There isn’t an instant lesson for this topic yet. Try the AI tutor when available or choose a ready-made topic below.');
+  safeText($('fallback-privacy'),staticHost?(!canonicalCloudTopic(topic)?'The free AI tutor accepts approved objects and science topics only. Try another object.': 'Online AI receives only approved object names, age groups and lesson words, not drawings or personal text.'):state.onlineReady?'Online AI receives your chosen topic, age group and learning questions only, not the drawing. Ask a grown-up first.':state.aiReady?'Local AI runs on this device and may take a minute or more. No drawing or topic is sent online.':'No optional AI tutor is configured. Instant topics still work offline.');
   chooseInstantTopics($('fallback-topics'),libraryTopics.slice(0,8));show('unavailable');notify();
 }
 function startLearning(name,{demo=false,source='auto'}={}){
-  const topic=String(name||'').trim();
+  let topic=String(name||'').trim();
   if(!topic){notify('Type the name of an object or choose a suggested object.');return;}
   if(!safeTopic(topic)){notify('Choose a safe object or science topic.');return;}
   stopCourse();
-  if(source==='auto')source=defaultTutor();
+  if(source==='auto')source=staticHost&&cloudHasCourse(topic,state.age)?'online':defaultTutor();
+  if(staticHost&&source==='online'){const approved=canonicalCloudTopic(topic);if(!approved){source='library';}else topic=approved;}
   if(demo){
     state.demo=true;state.source='demo';state.topic='human face';state.lesson=demoLesson(state.age);state.quiz=null;state.lessonIndex=0;
     rememberTerms(state.lesson);renderLesson();notify('Interface demonstration only. Start the local AI to generate a completely new lesson.');
@@ -280,7 +283,7 @@ function startLearning(name,{demo=false,source='auto'}={}){
     state.demo=false;state.source='library';state.topic=data.topic;state.lesson=data;state.quiz=null;state.lessonIndex=0;
     rememberTerms(data);renderLesson();notify();return;
   }
-  if(source==='local'&&!state.aiReady||source==='online'&&!state.onlineReady||source==='browser'&&state.browserAI!=='available'){unavailable(topic);return;}
+  if(source==='local'&&!state.aiReady||source==='online'&&!state.onlineReady&&!(staticHost&&cloudHasCourse(topic,state.age))||source==='browser'&&state.browserAI!=='available'){unavailable(topic);return;}
   const course={topic,age:state.age,source,cards:[],pending:null,controller:new AbortController()};
   state.course=course;
   operation('Creating your first learning card.',backendLabel(source)+' is writing a new lesson and quiz for '+topic+'. The next card will be prepared while you read.',async signal=>{
@@ -290,7 +293,7 @@ function startLearning(name,{demo=false,source='auto'}={}){
     if(state.course!==course)return;
     state.demo=false;state.source=source;state.topic=topic;state.lesson={title:'Discover '+topic,lessons:course.cards.map(cardToLesson)};state.quiz=null;state.lessonIndex=0;
     rememberTerms(state.lesson);renderLesson();prefetchCourse();
-  },{onFailure:()=>{if(state.course===course)stopCourse();}});
+  },{onFailure:error=>{if(state.course===course)stopCourse();if(staticHost&&source==='online'){if(instantLesson(topic,state.age))startLearning(topic,{source:'library'});else unavailable(topic);notify((error.message||'The free AI tutor is unavailable.')+' '+(state.phase==='lesson'?'Here is an instant lesson instead.':'Choose an instant topic or retry later.'));return true;}}});
 }
 function prepareCard(course){
   if(course.pending)return course.pending;
@@ -298,7 +301,7 @@ function prepareCard(course){
   if(index>=courseSettings[course.age].lessons)return Promise.resolve();
   const body={topic:course.topic,age:course.age,index,prior:course.cards.map(x=>(x.title+' — '+x.text).slice(0,400)),backend:course.source};
   course.pending=(async()=>{
-    const card=course.source==='browser'?await browserCard(body,course.controller.signal):await api('card',body,course.controller.signal);
+    const card=course.source==='browser'?await browserCard(body,course.controller.signal):course.source==='online'&&staticHost?await cloudCard(body,course.controller.signal):await api('card',body,course.controller.signal);
     if(!validCard(card))throw Error('The tutor returned an incomplete card. Try again.');
     if(course.controller.signal.aborted)throw new DOMException('Cancelled','AbortError');
     course.cards.push(card);
@@ -319,7 +322,7 @@ async function nextGeneratedCard(){
   if(course.cards[next]){appendGeneratedCard(course,next);return;}
   state.busy=true;updateControls();safeText($('card-status'),'Waiting for the next AI card…');
   try{await prepareCard(course);if(state.course===course)appendGeneratedCard(course,next);}
-  catch(error){if(state.course===course)notify(error.message||'Try the next card again.');}
+  catch(error){if(state.course===course){notify(error.message||'Try the next card again.');if(staticHost&&course.source==='online'&&instantLesson(course.topic,course.age)){const b=make('button','quiet-button','Continue with an instant lesson');b.type='button';b.addEventListener('click',()=>startLearning(course.topic,{source:'library'}));$('notice').appendChild(b);}}}
   finally{if(state.course===course){state.busy=false;updateControls();}}
 }
 function appendGeneratedCard(course,index){
@@ -384,7 +387,7 @@ function renderLesson(){
   const row=currentLesson();if(!row)return;
   show('lesson');
   if(window.matchMedia('(max-width: 850px)').matches)window.scrollTo({top:0,behavior:'auto'});
-  safeText($('lesson-topic'),cap(state.topic)+(state.demo?' · Demo':' · Ages '+state.age.replace('-','–')+(state.source==='library'?' · Instant':'')));
+  safeText($('lesson-topic'),cap(state.topic)+(state.demo?' · Demo':' · Ages '+state.age.replace('-','–')+(state.source==='library'?' · Instant':state.source==='online'&&staticHost?' · AI-generated':'')));
   const total=state.course?courseSettings[state.age].lessons:state.lesson.lessons.length;
   safeText($('lesson-count'),'Text '+(state.lessonIndex+1)+' of '+total);
   progress('lesson-progress',state.lessonIndex+1,total);safeText($('lesson-title'),row.title);
@@ -440,7 +443,7 @@ async function explain(raw){
   if(state.demo){showDefinitions(known,'This example contains a limited word library.');return;}
   if(state.source==='library'){
     showDefinitions(known,'I don’t have '+unknown.join(', ')+' in the offline vocabulary yet.');
-    if(state.aiReady||state.onlineReady||state.browserAI==='available'){for(const [backend,label,ready] of [['browser','Ask browser AI',state.browserAI==='available'],['local','Ask on-device AI (slower)',state.aiReady],['online','Ask online AI',state.onlineReady]])if(ready){const b=make('button','quiet-button',label);b.type='button';b.addEventListener('click',()=>explainWithAI(known,unknown,text,backend));$('word-result').appendChild(b);}}
+    if(!staticHost&&(state.aiReady||state.onlineReady||state.browserAI==='available')){for(const [backend,label,ready] of [['browser','Ask browser AI',state.browserAI==='available'],['local','Ask on-device AI (slower)',state.aiReady],['online','Ask online AI',state.onlineReady]])if(ready){const b=make('button','quiet-button',label);b.type='button';b.addEventListener('click',()=>explainWithAI(known,unknown,text,backend));$('word-result').appendChild(b);}}
     return;
   }
   await explainWithAI(known,unknown,text,state.source);
@@ -451,8 +454,8 @@ async function explainWithAI(known,unknown,text,backend){
   const context=state.phase==='quiz'?state.quiz.questions[state.run[state.questionIndex]].question:currentLesson()?.text||'';
   try{
     const request={topic:state.topic,age:state.age,words:(unknown.length?unknown.join(', '):text).slice(0,160),context,backend};
-    if(state.course?.pending)await state.course.pending.catch(()=>{});
-    const data=backend==='browser'?await browserWords(request):await api('explain',request);
+    const index=state.phase==='quiz'?state.quiz.questions[state.run[state.questionIndex]].lessonIndex:state.lessonIndex;
+    const data=backend==='online'&&staticHost?await cloudWords({topic:state.topic,age:state.age,index,words:unknown,card:state.course?.cards[index]}):backend==='browser'?await browserWords(request):await api('explain',request);
     for(const word of data.definitions)state.vocabulary.set(normalize(word.word),word);
     showDefinitions(known.concat(data.definitions));
   }catch(error){showDefinitions(known,error.message||'I could not explain that word. Try again.');}
@@ -531,7 +534,7 @@ $('new-quiz').addEventListener('click',()=>requestQuiz(true));
 $('review-lesson').addEventListener('click',()=>{state.lessonIndex=0;renderLesson();});
 chooseInstantTopics($('topic-shortlist'),['human face','car','bicycle','airplane','tree','fish']);chooseInstantTopics($('all-topics'),libraryTopics);
 safeText($('all-topics-label'),'All '+libraryTopics.length+' instant topics');
-updateDrawingStatus();paint();show('empty');browserSketch.start();checkStatus();checkBrowserAI();
+updateDrawingStatus();paint();show('empty');browserSketch.start();checkStatus();if(!staticHost)checkBrowserAI();
 if(staticHost&&'serviceWorker' in navigator&&globalThis.isSecureContext){
   navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
